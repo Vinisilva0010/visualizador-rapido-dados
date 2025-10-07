@@ -1,23 +1,34 @@
 "use client";
 
 import { useState } from "react";
+import { useToast } from "@/hooks/use-toast";
 import FileDropzone from "@/components/FileDropzone";
 import DataView from "@/components/DataView";
 
-export type MockFile = {
-  name: string;
-  size: number;
-};
-
 export default function Home() {
-  const [file, setFile] = useState<MockFile | null>(null);
+  const [data, setData] = useState<any[] | null>(null);
+  const [fileName, setFileName] = useState('');
+  const [fileSize, setFileSize] = useState(0);
+  const { toast } = useToast();
 
-  const handleFileSelect = (selectedFile: MockFile) => {
-    setFile(selectedFile);
+  const handleDataLoaded = (parsedData: any[], name: string, size: number) => {
+    setData(parsedData);
+    setFileName(name);
+    setFileSize(size);
   };
-
+  
   const handleClearFile = () => {
-    setFile(null);
+    setData(null);
+    setFileName('');
+    setFileSize(0);
+  };
+  
+  const handleError = (errorMessage: string) => {
+    toast({
+      variant: 'destructive',
+      title: 'Erro ao processar arquivo',
+      description: errorMessage,
+    });
   };
 
   return (
@@ -29,10 +40,15 @@ export default function Home() {
       </header>
       
       <div className="w-full max-w-5xl flex-grow flex items-center justify-center">
-        {!file ? (
-          <FileDropzone onFileSelect={handleFileSelect} />
+        {!data ? (
+          <FileDropzone onDataLoaded={handleDataLoaded} onError={handleError} />
         ) : (
-          <DataView file={file} onClearFile={handleClearFile} />
+          <DataView 
+            data={data}
+            fileName={fileName}
+            fileSize={fileSize}
+            onClearFile={handleClearFile} 
+          />
         )}
       </div>
     </main>

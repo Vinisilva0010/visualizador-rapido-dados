@@ -2,17 +2,17 @@ import type { FC } from 'react';
 import { Button } from '@/components/ui/button';
 import { Card, CardContent, CardHeader, CardTitle } from '@/components/ui/card';
 import { ArrowLeft, BarChart3, FileJson, FileText } from 'lucide-react';
-import type { MockFile } from '@/app/page';
 
 type DataViewProps = {
-  file: MockFile;
+  data: any[];
+  fileName: string;
+  fileSize: number;
   onClearFile: () => void;
 };
 
-const DataView: FC<DataViewProps> = ({ file, onClearFile }) => {
-  const formattedSize = (file.size / 1024 / 1024).toFixed(2);
-  const mockRowCount = 1234;
-  const isCsv = file.name.endsWith('.csv');
+const DataView: FC<DataViewProps> = ({ data, fileName, fileSize, onClearFile }) => {
+  const formattedSize = (fileSize / 1024 / 1024).toFixed(2);
+  const isCsv = fileName.endsWith('.csv');
 
   return (
     <div className="w-full animate-in fade-in-50 duration-500">
@@ -26,7 +26,7 @@ const DataView: FC<DataViewProps> = ({ file, onClearFile }) => {
             <div>
               <p className="text-sm text-muted-foreground">Exibindo dados de:</p>
               <h2 className="text-xl font-semibold">
-                {file.name} ({mockRowCount.toLocaleString()} linhas)
+                {fileName} ({data.length.toLocaleString()} linhas)
               </h2>
             </div>
           </div>
