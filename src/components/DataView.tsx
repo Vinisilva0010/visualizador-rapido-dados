@@ -1,22 +1,29 @@
-import type { FC } from 'react';
-import { Button } from '@/components/ui/button';
-import { Card, CardContent, CardHeader, CardTitle } from '@/components/ui/card';
-import { ArrowLeft, BarChart3, FileJson, FileText } from 'lucide-react';
+'use client';
 
-type DataViewProps = {
+import { useMemo } from 'react';
+import { analyzeData, ColumnStat } from '@/lib/analyzer';
+import DataTable from './DataTable';
+import { Card, CardContent, CardHeader, CardTitle } from '@/components/ui/card';
+import { Button } from '@/components/ui/button';
+import { ArrowLeft, FileJson, FileText, BarChart3, Table } from 'lucide-react';
+import { ScrollArea } from './ui/scroll-area';
+
+interface DataViewProps {
   data: any[];
   fileName: string;
   fileSize: number;
   onClearFile: () => void;
-};
+}
 
-const DataView: FC<DataViewProps> = ({ data, fileName, fileSize, onClearFile }) => {
+export default function DataView({ data, fileName, fileSize, onClearFile }: DataViewProps) {
+  const stats = useMemo(() => analyzeData(data), [data]);
   const formattedSize = (fileSize / 1024 / 1024).toFixed(2);
   const isCsv = fileName.endsWith('.csv');
 
+
   return (
-    <div className="w-full animate-in fade-in-50 duration-500">
-      <div className="flex flex-col sm:flex-row justify-between items-center mb-6 gap-4">
+    <div className="w-full animate-in fade-in-50 duration-500 space-y-8">
+       <div className="flex flex-col sm:flex-row justify-between items-center mb-6 gap-4">
         <div className="flex items-center gap-4">
           <Button variant="outline" size="icon" onClick={onClearFile} aria-label="Voltar">
             <ArrowLeft className="h-5 w-5" />
@@ -24,10 +31,8 @@ const DataView: FC<DataViewProps> = ({ data, fileName, fileSize, onClearFile }) 
           <div className="flex items-center gap-3">
              {isCsv ? <FileText className="h-8 w-8 text-accent" /> : <FileJson className="h-8 w-8 text-accent" />}
             <div>
-              <p className="text-sm text-muted-foreground">Exibindo dados de:</p>
-              <h2 className="text-xl font-semibold">
-                {fileName} ({data.length.toLocaleString()} linhas)
-              </h2>
+                <h2 className="text-2xl font-bold">Arquivo: <span className="text-primary">{fileName}</span></h2>
+                <p className="text-muted-foreground">{data.length.toLocaleString('pt-BR')} linhas carregadas</p>
             </div>
           </div>
         </div>
@@ -35,68 +40,41 @@ const DataView: FC<DataViewProps> = ({ data, fileName, fileSize, onClearFile }) 
           {formattedSize} MB
         </p>
       </div>
-      
-      <div className="grid grid-cols-1 lg:grid-cols-3 gap-6">
-        <div className="lg:col-span-2">
-            <Card className="h-full bg-card/50">
-              <CardHeader>
-                <CardTitle className="flex items-center gap-2 text-foreground">
-                  Visualização da Tabela
-                </CardTitle>
-              </CardHeader>
-              <CardContent>
-                <div className="flex items-center justify-center h-96 rounded-lg border border-dashed border-border bg-background/50">
-                  <p className="text-muted-foreground">A tabela interativa aparecerá aqui</p>
-                </div>
-              </CardContent>
-            </Card>
-        </div>
 
-        <div>
-            <Card className="bg-card/50">
-              <CardHeader>
-                <CardTitle className="flex items-center gap-2 text-foreground">
-                  <BarChart3 className="h-5 w-5" />
-                  Análise Rápida
-                </CardTitle>
-              </CardHeader>
-              <CardContent className="space-y-4">
-                <Card className="bg-secondary/50">
-                  <CardHeader className="p-4">
-                    <CardTitle className="text-base font-medium">Coluna 'ID_Produto'</CardTitle>
-                  </CardHeader>
-                  <CardContent className="p-4 pt-0 text-sm text-muted-foreground">
-                    <p>Tipo: Numérico</p>
-                    <p>Valores únicos: 897</p>
-                    <p>Ausentes: 0 (0%)</p>
+      <div>
+        <h3 className="text-xl font-bold mb-4 flex items-center gap-2">
+            <BarChart3 className="h-5 w-5" />
+            Análise Rápida das Colunas
+        </h3>
+        <ScrollArea className="w-full whitespace-nowrap">
+            <div className="flex w-max space-x-4 pb-4">
+              {stats.map(stat => (
+                <Card key={stat.columnName} className="w-[220px] shrink-0">
+                  <CardHeader><CardTitle className="text-base truncate" title={stat.columnName}>{stat.columnName}</CardTitle></CardHeader>
+                  <CardContent className="text-sm space-y-1">
+                    <p>Nulos: <span className="font-mono">{((stat.emptyValues / stat.totalRows) * 100).toFixed(1)}%</span></p>
+                    <p>Únicos: <span className="font-mono">{stat.uniqueValues}</span></p>
+                    {stat.isNumeric && stat.mean !== undefined && (
+                      <>
+                        <p>Média: <span className="font-mono">{stat.mean?.toFixed(2)}</span></p>
+                        <p>Mín: <span className="font-mono">{stat.min}</span> / Máx: <span className="font-mono">{stat.max}</span></p>
+                      </>
+                    )}
                   </CardContent>
                 </Card>
-                <Card className="bg-secondary/50">
-                  <CardHeader className="p-4">
-                    <CardTitle className="text-base font-medium">Coluna 'Categoria'</CardTitle>
-                  </CardHeader>
-                  <CardContent className="p-4 pt-0 text-sm text-muted-foreground">
-                    <p>Tipo: Categórico</p>
-                    <p>Valores únicos: 12</p>
-                    <p>Ausentes: 15 (1.2%)</p>
-                  </CardContent>
-                </Card>
-                 <Card className="bg-secondary/50">
-                  <CardHeader className="p-4">
-                    <CardTitle className="text-base font-medium">Coluna 'Preço'</CardTitle>
-                  </CardHeader>
-                  <CardContent className="p-4 pt-0 text-sm text-muted-foreground">
-                    <p>Tipo: Numérico (Decimal)</p>
-                    <p>Média: R$ 87,54</p>
-                    <p>Desvio Padrão: R$ 32,10</p>
-                  </CardContent>
-                </Card>
-              </CardContent>
-            </Card>
-        </div>
+              ))}
+            </div>
+        </ScrollArea>
       </div>
-    </div>
-  );
-};
+      
+      <div>
+        <h3 className="text-xl font-bold mb-4 flex items-center gap-2">
+            <Table className="h-5 w-5" />
+            Dados Completos
+        </h3>
+        <DataTable data={data} />
+      </div>
 
-export default DataView;
+    </div>
+  )
+}
